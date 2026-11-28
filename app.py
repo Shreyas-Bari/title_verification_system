@@ -9,8 +9,9 @@ Features:
 - Bento-grid status verdict and real-time metric cards
 - Contextual alert badges for compliance violations
 - High-fidelity styled data table for top-5 similarity analysis
-- Guideline compliance checklist
+- 5 dedicated Guideline breakdown cards with Pass/Fail status
 - In-memory title registration for instant real-time re-verification
+- Protected PRGI Admin panel with real-time rule configuration
 """
 
 import os
@@ -254,6 +255,7 @@ def render_admin_panel(verifier: TitleVerifier) -> None:
     with reset_tab:
         _render_reset_defaults(verifier)
 
+
 # ═══════════════════════════════════════════════════════════════════════════
 # Page Configuration
 # ═══════════════════════════════════════════════════════════════════════════
@@ -317,24 +319,6 @@ st.markdown("""
         letter-spacing: -0.02em;
         color: #f4f4f5;
         margin: 0;
-    }
-
-    /* ── Input Card ──────────────────────────────────────────── */
-    .input-card {
-        background: #121216;
-        border: 1px solid #27272a;
-        border-radius: 12px;
-        padding: 1.75rem 2rem;
-        margin-bottom: 2rem;
-        box-shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
-    }
-    .input-label {
-        font-size: 0.875rem;
-        font-weight: 600;
-        color: #a1a1aa;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        margin-bottom: 0.75rem;
     }
 
     /* ── Verdict Banners ─────────────────────────────────────── */
@@ -443,31 +427,42 @@ st.markdown("""
     .check-card {
         background: #18181b;
         border: 1px solid #27272a;
-        border-radius: 8px;
-        padding: 1rem 1.25rem;
-        margin-bottom: 0.75rem;
+        border-radius: 10px;
+        padding: 1.1rem 1.35rem;
+        margin-bottom: 0.85rem;
         display: flex;
         align-items: flex-start;
         justify-content: space-between;
         gap: 16px;
+        transition: border-color 0.2s ease;
+    }
+    .check-card:hover {
+        border-color: #3f3f46;
     }
     .check-title {
         font-size: 0.95rem;
         font-weight: 600;
         color: #f4f4f5;
-        margin-bottom: 0.2rem;
+        margin-bottom: 0.25rem;
     }
     .check-desc {
-        font-size: 0.8rem;
+        font-size: 0.82rem;
+        color: #a1a1aa;
+        line-height: 1.4;
+    }
+    .check-detail {
+        font-size: 0.78rem;
         color: #71717a;
+        margin-top: 0.3rem;
+        font-style: italic;
     }
     .check-status-pass {
         background: rgba(16, 185, 129, 0.15);
         color: #34d399;
-        border: 1px solid rgba(16, 185, 129, 0.3);
-        padding: 4px 10px;
+        border: 1px solid rgba(16, 185, 129, 0.35);
+        padding: 5px 12px;
         border-radius: 6px;
-        font-size: 0.72rem;
+        font-size: 0.75rem;
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.05em;
@@ -476,10 +471,10 @@ st.markdown("""
     .check-status-fail {
         background: rgba(239, 68, 68, 0.15);
         color: #f87171;
-        border: 1px solid rgba(239, 68, 68, 0.3);
-        padding: 4px 10px;
+        border: 1px solid rgba(239, 68, 68, 0.35);
+        padding: 5px 12px;
         border-radius: 6px;
-        font-size: 0.72rem;
+        font-size: 0.75rem;
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.05em;
@@ -519,17 +514,22 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
+
 # ═══════════════════════════════════════════════════════════════════════════
-# Initialize Verifier Engine
+# Initialize Verifier Engine with st.cache_resource
 # ═══════════════════════════════════════════════════════════════════════════
 
 @st.cache_resource
-def get_verifier(version: str = "v3_calibrated_matcher") -> TitleVerifier:
+def get_verifier() -> TitleVerifier:
+    """
+    Load TitleVerifier once and cache the instance permanently across reruns.
+    """
     base_dir = os.path.dirname(os.path.abspath(__file__))
     csv_path = os.path.join(base_dir, "dataset", "titles_dataset.csv")
     return TitleVerifier(csv_path)
 
-verifier = get_verifier("v3_calibrated_matcher")
+
+verifier = get_verifier()
 
 navigation = st.radio(
     "Application Section",
@@ -560,19 +560,17 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 # ═══════════════════════════════════════════════════════════════════════════
-# ═══════════════════════════════════════════════════════════════════════════
 # Input Form Section
 # ═══════════════════════════════════════════════════════════════════════════
 
 with st.form("title_verification_form", clear_on_submit=False):
     candidate_title = st.text_input(
         "PROPOSED PUBLICATION TITLE",
-        placeholder="e.g., Daily Hindustan, Sumit ke news, The Quantum Herald",
+        placeholder="e.g., Daily Hindustan, Dainik Namascar, Quantum Zenith Gazette",
         help="Type the newspaper or periodical title you wish to evaluate and press Enter or click Verify.",
         key="candidate_title_input",
     )
 
-    # Centered large trigger button
     col_b1, col_b2, col_b3 = st.columns([1, 2, 1])
     with col_b2:
         verify_submitted = st.form_submit_button("Verify Title", type="primary", use_container_width=True)
@@ -607,7 +605,7 @@ if "last_result" in st.session_state and "last_candidate" in st.session_state:
                     VERIFIED — "{current_title}" is eligible for registration
                 </p>
                 <p style="color: #6ee7b7; font-size: 0.85rem; margin: 4px 0 0 0;">
-                    Meets PRGI similarity and anti-collision compliance guidelines.
+                    Meets PRGI similarity, phonetic, and semantic anti-collision guidelines.
                 </p>
             </div>
             <span class="verdict-tag tag-approved">Approved</span>
@@ -621,7 +619,7 @@ if "last_result" in st.session_state and "last_candidate" in st.session_state:
                     REJECTED — "{current_title}" cannot be registered
                 </p>
                 <p style="color: #fca5a5; font-size: 0.85rem; margin: 4px 0 0 0;">
-                    Conflicts detected with existing publications or regulatory guidelines.
+                    Conflicts detected with existing publications or regulatory compliance guidelines.
                 </p>
             </div>
             <span class="verdict-tag tag-rejected">Rejected</span>
@@ -697,55 +695,61 @@ if "last_result" in st.session_state and "last_candidate" in st.session_state:
                 table_data.append({
                     "Existing Title": match.title,
                     "Fuzzy Match %": f"{match.fuzzy_score:.1f}%",
-                    "Phonetic Match": "Yes" if match.phonetic_match else "No",
+                    "Phonetic Match (Yes/No)": "Yes" if match.phonetic_match else "No",
                     "Semantic Score %": f"{match.semantic_score * 100:.1f}%",
-                    "Combined Similarity %": f"{match.combined_score:.1f}%",
+                    "Combined Score %": f"{match.combined_score:.1f}%",
                 })
 
             matches_df = pd.DataFrame(table_data)
-            st.dataframe(matches_df, hide_index=True)
+            st.dataframe(matches_df, hide_index=True, use_container_width=True)
         else:
             st.info("No matching records found in the database.")
 
-    # ── Tab 2: Guideline Breakdown Checklist ───────────────────────
+    # ── Tab 2: Guideline Breakdown Checklist (5 Dedicated Cards) ──
     with tab2:
-        st.markdown("<p style='color: #a1a1aa; font-size: 0.875rem; margin: 0.5rem 0 1rem 0;'>Rule-by-rule verification against statutory Press Registrar guidelines:</p>", unsafe_allow_html=True)
-        
-        has_disallowed = any("Disallowed word" in i for i in result.issues)
-        has_combination = any("combination" in i.lower() for i in result.issues)
-        has_affix = any("Periodicity" in i or "affix" in i.lower() for i in result.issues)
-        has_semantic = result.highest_similarity >= 75
+        st.markdown("<p style='color: #a1a1aa; font-size: 0.875rem; margin: 0.5rem 0 1rem 0;'>Rule-by-rule verification against statutory Press Registrar General of India (PRGI) guidelines:</p>", unsafe_allow_html=True)
 
-        checks = [
+        guideline_cards = [
             (
-                "Disallowed Words Check",
-                "Title does not contain prohibited government, defense, or security terms.",
-                not has_disallowed,
+                "1. Disallowed Words Filter",
+                "Checks against prohibited government, security, defense, and law enforcement terms (e.g., Police, Army, CBI, Crime).",
+                len(result.disallowed_words_found) == 0,
+                f"Prohibited word(s) detected: {', '.join(result.disallowed_words_found)}" if result.disallowed_words_found else "No disallowed words detected.",
             ),
             (
-                "Title Combination Check",
-                "Title is not a compound concatenation of two previously registered titles.",
-                not has_combination,
+                "2. Title Combination Check",
+                "Ensures the candidate is not an illegal compound concatenation of two previously registered titles.",
+                result.combination_flag is None,
+                result.combination_flag if result.combination_flag else "No illegal combination of registered titles found.",
             ),
             (
-                "Affix & Periodicity Check",
-                "Title is not formed merely by adding or removing periodicity tags (Daily, Weekly, Times).",
-                not has_affix,
+                "3. Prefix / Suffix / Periodicity Stripping",
+                "Strips periodicity markers (Daily, Weekly, Dainik, Saptahik) and common affixes to prevent root title collisions.",
+                result.affix_flag is None,
+                result.affix_flag if result.affix_flag else "Stripped core title does not collide with existing registered titles.",
             ),
             (
-                "Multilingual Semantic Similarity",
-                "Title does not duplicate the meaning of existing registered titles across Indian languages.",
-                not has_semantic,
+                "4. Phonetic & Spelling Similarity",
+                "Dual-level Metaphone and Soundex matching on full phrases and individual tokens to catch deceptive spelling variations (e.g., 'Namascar' vs 'Namaskar').",
+                result.phonetic_flag is None,
+                result.phonetic_flag if result.phonetic_flag else "No phonetic collision detected with existing publications.",
+            ),
+            (
+                "5. Multilingual Semantic Meaning",
+                "Cross-lingual sentence transformer embeddings to prevent duplicate titles sharing identical meanings across Indian languages (e.g., 'Daily Evening' vs 'Pratidin Sandhya').",
+                result.semantic_flag is None,
+                result.semantic_flag if result.semantic_flag else "Semantic similarity is within statutory limits (<70%).",
             ),
         ]
 
-        for check_name, desc, passed in checks:
-            badge = '<span class="check-status-pass">Passed</span>' if passed else '<span class="check-status-fail">Failed</span>'
+        for card_title, desc, passed, detail in guideline_cards:
+            badge = '<span class="check-status-pass">✅ Passed</span>' if passed else '<span class="check-status-fail">❌ Failed</span>'
             st.markdown(f"""
             <div class="check-card">
                 <div>
-                    <div class="check-title">{check_name}</div>
+                    <div class="check-title">{card_title}</div>
                     <div class="check-desc">{desc}</div>
+                    <div class="check-detail">{detail}</div>
                 </div>
                 <div>{badge}</div>
             </div>
